@@ -1,0 +1,108 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>School Management System</title>
+  <link rel="stylesheet" href="./css/style.css" />
+</head>
+<body>
+  <nav class="navbar">
+    <div class="nav-container">
+      <a href="/" class="logo">
+        <span class="logo-icon">📚</span> SchoolHub
+      </a>
+      <ul class="nav-menu" id="navMenu">
+        <li><a href="/" class="nav-link">Home</a></li>
+        <li><a href="/pages/courses.html" class="nav-link">Courses</a></li>
+        <li><a href="/pages/about.html" class="nav-link">About</a></li>
+        <li><a href="#" class="nav-link" id="navAuth">Login</a></li>
+      </ul>
+      <div class="hamburger">
+        <span></span>
+        <span></span>
+        <span></span>
+      </div>
+    </div>
+  </nav>
+
+  <section class="hero">
+    <div class="hero-content">
+      <h1>Welcome to SchoolHub</h1>
+      <p>Professional School Management System</p>
+      <p class="hero-subtitle">
+        Connect students, teachers, and administrators in one platform
+      </p>
+      <div class="hero-buttons">
+        <button class="btn btn-primary" onclick="location.href='/pages/register.html'">
+          Get Started
+        </button>
+        <button class="btn btn-secondary" onclick="location.href='/pages/login.html'">
+          Sign In
+        </button>
+      </div>
+    </div>
+    <div class="hero-image">
+      <img src="https://via.placeholder.com/500x400" alt="Education" />
+    </div>
+  </section>
+
+  <section class="features">
+    <div class="container">
+      <h2>Key Features</h2>
+      <div class="features-grid">
+        <div class="feature-card">
+          <div class="feature-icon">📖</div>
+          <h3>Course Management</h3>
+          <p>Browse and enroll in courses, track progress, and access course materials</p>
+        </div>
+        <div class="feature-card">
+          <div class="feature-icon">📝</div>
+          <h3>Assignments & Quizzes</h3>
+          <p>Submit assignments, view feedback, and track grades in real-time</p>
+        </div>
+        <div class="feature-card">
+          <div class="feature-icon">💬</div>
+          <h3>Communication</h3>
+          <p>Message instructors, collaborate with peers, and share comments</p>
+        </div>
+        <div class="feature-card">
+          <div class="feature-icon">👥</div>
+          <h3>Admin Panel</h3>
+          <p>Manage users, courses, and view system-wide statistics</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="stats">
+    <div class="container">
+      <div class="stat-item">
+        <h3>500+</h3>
+        <p>Active Users</p>
+      </div>
+      <div class="stat-item">
+        <h3>50+</h3>
+        <p>Courses</p>
+      </div>
+      <div class="stat-item">
+        <h3>1000+</h3>
+        <p>Submissions</p>
+      </div>
+    </div>
+  </section>
+
+  <footer class="footer">
+    <div class="container">
+      <p>&copy; 2024 SchoolHub. All rights reserved.</p>
+      <div class="footer-links">
+        <a href="/pages/about.html">About</a>
+        <a href="#">Privacy</a>
+        <a href="#">Terms</a>
+      </div>
+    </div>
+  </footer>
+
+  <script src="./js/app.js"></script>
+</body>
+</html>

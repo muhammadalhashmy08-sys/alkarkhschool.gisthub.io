@@ -1,0 +1,370 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Teacher Dashboard - SchoolHub</title>
+  <link rel="stylesheet" href="../css/style.css" />
+</head>
+<body>
+  <nav class="navbar">
+    <div class="nav-container">
+      <a href="/" class="logo">
+        <span class="logo-icon">📚</span> SchoolHub
+      </a>
+      <ul class="nav-menu">
+        <li><a href="/" class="nav-link">Home</a></li>
+        <li><a href="#" class="nav-link" onclick="logout()">Logout</a></li>
+      </ul>
+    </div>
+  </nav>
+
+  <div class="dashboard-container">
+    <aside class="sidebar">
+      <h3>Menu</h3>
+      <ul>
+        <li><a href="#" onclick="showSection('overview')">Overview</a></li>
+        <li><a href="#" onclick="showSection('courses')">My Courses</a></li>
+        <li><a href="#" onclick="showSection('assignments')">Assignments</a></li>
+        <li><a href="#" onclick="showSection('submissions')">Submissions</a></li>
+        <li><a href="#" onclick="showSection('messages')">Messages</a></li>
+        <li><a href="#" onclick="showSection('profile')">Profile</a></li>
+      </ul>
+    </aside>
+
+    <main class="dashboard-content">
+      <div class="dashboard-header">
+        <h1>Welcome, <span id="userName">Teacher</span>!</h1>
+      </div>
+
+      <!-- Overview Section -->
+      <section id="overview" class="section active">
+        <h2>Dashboard Overview</h2>
+        <div class="stats-grid">
+          <div class="stat-card">
+            <h3>Total Courses</h3>
+            <p id="coursesCount">0</p>
+          </div>
+          <div class="stat-card">
+            <h3>Total Students</h3>
+            <p id="studentsCount">0</p>
+          </div>
+          <div class="stat-card">
+            <h3>Pending Submissions</h3>
+            <p id="submissionsCount">0</p>
+          </div>
+          <div class="stat-card">
+            <h3>New Messages</h3>
+            <p id="messagesCount">0</p>
+          </div>
+        </div>
+      </section>
+
+      <!-- Courses Section -->
+      <section id="courses" class="section">
+        <h2>My Courses</h2>
+        <button class="btn btn-primary" onclick="showCreateCourseForm()">+ Create Course</button>
+        <div id="coursesList"></div>
+        <div id="createCourseForm" style="display: none" class="form-section">
+          <h3>Create New Course</h3>
+          <form id="newCourseForm">
+            <div class="form-group">
+              <input type="text" id="courseTitle" placeholder="Course Title" required />
+            </div>
+            <div class="form-group">
+              <input type="text" id="courseCode" placeholder="Course Code" required />
+            </div>
+            <div class="form-group">
+              <textarea id="courseDescription" placeholder="Course Description" required></textarea>
+            </div>
+            <div class="form-group">
+              <input type="number" id="courseCredits" placeholder="Credits" required />
+            </div>
+            <button type="submit" class="btn btn-primary">Create</button>
+            <button type="button" class="btn" onclick="showCreateCourseForm()">Cancel</button>
+          </form>
+        </div>
+      </section>
+
+      <!-- Assignments Section -->
+      <section id="assignments" class="section">
+        <h2>Assignments</h2>
+        <button class="btn btn-primary" onclick="showCreateAssignmentForm()">+ Create Assignment</button>
+        <div id="assignmentsList"></div>
+        <div id="createAssignmentForm" style="display: none" class="form-section">
+          <h3>Create New Assignment</h3>
+          <form id="newAssignmentForm">
+            <div class="form-group">
+              <input type="text" id="assignmentTitle" placeholder="Assignment Title" required />
+            </div>
+            <div class="form-group">
+              <textarea id="assignmentDescription" placeholder="Description" required></textarea>
+            </div>
+            <div class="form-group">
+              <label>Course</label>
+              <select id="assignmentCourse" required></select>
+            </div>
+            <div class="form-group">
+              <input type="datetime-local" id="assignmentDueDate" required />
+            </div>
+            <button type="submit" class="btn btn-primary">Create</button>
+            <button type="button" class="btn" onclick="showCreateAssignmentForm()">Cancel</button>
+          </form>
+        </div>
+      </section>
+
+      <!-- Submissions Section -->
+      <section id="submissions" class="section">
+        <h2>Student Submissions</h2>
+        <div id="submissionsList"></div>
+      </section>
+
+      <!-- Messages Section -->
+      <section id="messages" class="section">
+        <h2>Messages</h2>
+        <div id="messagesList"></div>
+      </section>
+
+      <!-- Profile Section -->
+      <section id="profile" class="section">
+        <h2>Profile</h2>
+        <div id="profileInfo"></div>
+      </section>
+    </main>
+  </div>
+
+  <script>
+    const API_URL = 'http://localhost:5000/api';
+    const token = localStorage.getItem('token');
+    const user = JSON.parse(localStorage.getItem('user'));
+
+    if (!token || user.role !== 'teacher') {
+      location.href = '/pages/login.html';
+    }
+
+    document.getElementById('userName').textContent = `${user.firstName} ${user.lastName}`;
+
+    let teacherCourses = [];
+
+    function showSection(sectionId) {
+      document.querySelectorAll('.section').forEach((s) => s.classList.remove('active'));
+      document.getElementById(sectionId).classList.add('active');
+
+      if (sectionId === 'courses') loadMyCourses();
+      if (sectionId === 'assignments') loadAssignments();
+      if (sectionId === 'submissions') loadSubmissions();
+      if (sectionId === 'messages') loadMessages();
+      if (sectionId === 'profile') loadProfile();
+    }
+
+    async function loadMyCourses() {
+      try {
+        const response = await fetch(`${API_URL}/courses`, {
+          headers: { 'Authorization': `Bearer ${token}` },
+        });
+        const data = await response.json();
+        teacherCourses = data.courses.filter((c) => c.instructor._id === user.id);
+
+        const coursesList = document.getElementById('coursesList');
+        if (teacherCourses.length === 0) {
+          coursesList.innerHTML = '<p>No courses created yet</p>';
+          return;
+        }
+
+        coursesList.innerHTML = teacherCourses
+          .map(
+            (course) => `
+          <div class="course-item">
+            <h3>${course.title}</h3>
+            <p><strong>Code:</strong> ${course.code} | <strong>Credits:</strong> ${course.credits}</p>
+            <p><strong>Students:</strong> ${course.enrolledStudents.length}/${course.maxStudents}</p>
+          </div>
+        `
+          )
+          .join('');
+
+        document.getElementById('coursesCount').textContent = teacherCourses.length;
+        updateAssignmentCourseSelect();
+      } catch (error) {
+        console.error('Error loading courses:', error);
+      }
+    }
+
+    function updateAssignmentCourseSelect() {
+      const select = document.getElementById('assignmentCourse');
+      select.innerHTML = teacherCourses
+        .map((c) => `<option value="${c._id}">${c.title}</option>`)
+        .join('');
+    }
+
+    async function loadAssignments() {
+      try {
+        const response = await fetch(`${API_URL}/assignments`, {
+          headers: { 'Authorization': `Bearer ${token}` },
+        });
+        const data = await response.json();
+        const assignmentsList = document.getElementById('assignmentsList');
+
+        const myAssignments = data.assignments.filter(
+          (a) => a.instructor._id === user.id
+        );
+
+        if (myAssignments.length === 0) {
+          assignmentsList.innerHTML = '<p>No assignments created</p>';
+          return;
+        }
+
+        assignmentsList.innerHTML = myAssignments
+          .map(
+            (assignment) => `
+          <div class="assignment-item">
+            <h3>${assignment.title}</h3>
+            <p>${assignment.description}</p>
+            <p><strong>Due Date:</strong> ${new Date(assignment.dueDate).toLocaleDateString()}</p>
+            <p><strong>Course:</strong> ${assignment.course.title}</p>
+            <p><strong>Submissions:</strong> ${assignment.submissions.length}</p>
+          </div>
+        `
+          )
+          .join('');
+      } catch (error) {
+        console.error('Error loading assignments:', error);
+      }
+    }
+
+    async function loadSubmissions() {
+      const submissionsList = document.getElementById('submissionsList');
+      submissionsList.innerHTML = '<p>Loading submissions...</p>';
+      try {
+        // This would fetch all submissions for teacher's courses
+        submissionsList.innerHTML = '<p>No pending submissions</p>';
+      } catch (error) {
+        console.error('Error loading submissions:', error);
+      }
+    }
+
+    async function loadMessages() {
+      try {
+        const response = await fetch(`${API_URL}/messages/inbox`, {
+          headers: { 'Authorization': `Bearer ${token}` },
+        });
+        const data = await response.json();
+        const messagesList = document.getElementById('messagesList');
+
+        if (data.messages.length === 0) {
+          messagesList.innerHTML = '<p>No messages</p>';
+          return;
+        }
+
+        messagesList.innerHTML = data.messages
+          .map(
+            (msg) => `
+          <div class="message-item ${msg.isRead ? '' : 'unread'}">
+            <h4>${msg.sender.firstName} ${msg.sender.lastName}</h4>
+            <p><strong>${msg.subject}</strong></p>
+            <p>${msg.content.substring(0, 100)}...</p>
+            <small>${new Date(msg.createdAt).toLocaleDateString()}</small>
+          </div>
+        `
+          )
+          .join('');
+
+        document.getElementById('messagesCount').textContent = data.messages.filter(
+          (m) => !m.isRead
+        ).length;
+      } catch (error) {
+        console.error('Error loading messages:', error);
+      }
+    }
+
+    function loadProfile() {
+      const profileInfo = document.getElementById('profileInfo');
+      profileInfo.innerHTML = `
+        <div class="profile-card">
+          <p><strong>Name:</strong> ${user.firstName} ${user.lastName}</p>
+          <p><strong>Email:</strong> ${user.email}</p>
+          <p><strong>Role:</strong> ${user.role}</p>
+          <img src="${user.avatar}" alt="Profile" style="width: 100px; height: 100px; border-radius: 50%;" />
+        </div>
+      `;
+    }
+
+    function showCreateCourseForm() {
+      const form = document.getElementById('createCourseForm');
+      form.style.display = form.style.display === 'none' ? 'block' : 'none';
+    }
+
+    function showCreateAssignmentForm() {
+      const form = document.getElementById('createAssignmentForm');
+      form.style.display = form.style.display === 'none' ? 'block' : 'none';
+    }
+
+    document.getElementById('newCourseForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const title = document.getElementById('courseTitle').value;
+      const code = document.getElementById('courseCode').value;
+      const description = document.getElementById('courseDescription').value;
+      const credits = document.getElementById('courseCredits').value;
+
+      try {
+        const response = await fetch(`${API_URL}/courses`, {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            'Authorization': `Bearer ${token}`,
+          },
+          body: JSON.stringify({ title, code, description, credits }),
+        });
+
+        const data = await response.json();
+        if (data.success) {
+          alert('Course created successfully');
+          document.getElementById('newCourseForm').reset();
+          showCreateCourseForm();
+          loadMyCourses();
+        }
+      } catch (error) {
+        alert('Error creating course');
+      }
+    });
+
+    document.getElementById('newAssignmentForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const title = document.getElementById('assignmentTitle').value;
+      const description = document.getElementById('assignmentDescription').value;
+      const courseId = document.getElementById('assignmentCourse').value;
+      const dueDate = document.getElementById('assignmentDueDate').value;
+
+      try {
+        const response = await fetch(`${API_URL}/assignments`, {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            'Authorization': `Bearer ${token}`,
+          },
+          body: JSON.stringify({ title, description, courseId, dueDate }),
+        });
+
+        const data = await response.json();
+        if (data.success) {
+          alert('Assignment created successfully');
+          document.getElementById('newAssignmentForm').reset();
+          showCreateAssignmentForm();
+          loadAssignments();
+        }
+      } catch (error) {
+        alert('Error creating assignment');
+      }
+    });
+
+    function logout() {
+      localStorage.removeItem('token');
+      localStorage.removeItem('user');
+      location.href = '/';
+    }
+
+    // Load initial data
+    loadMyCourses();
+  </script>
+</body>
+</html>

@@ -1,0 +1,292 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Admin Dashboard - SchoolHub</title>
+  <link rel="stylesheet" href="../css/style.css" />
+</head>
+<body>
+  <nav class="navbar">
+    <div class="nav-container">
+      <a href="/" class="logo">
+        <span class="logo-icon">📚</span> SchoolHub
+      </a>
+      <ul class="nav-menu">
+        <li><a href="/" class="nav-link">Home</a></li>
+        <li><a href="#" class="nav-link" onclick="logout()">Logout</a></li>
+      </ul>
+    </div>
+  </nav>
+
+  <div class="dashboard-container">
+    <aside class="sidebar">
+      <h3>Admin Menu</h3>
+      <ul>
+        <li><a href="#" onclick="showSection('overview')">Overview</a></li>
+        <li><a href="#" onclick="showSection('users')">Manage Users</a></li>
+        <li><a href="#" onclick="showSection('courses')">Manage Courses</a></li>
+        <li><a href="#" onclick="showSection('statistics')">Statistics</a></li>
+      </ul>
+    </aside>
+
+    <main class="dashboard-content">
+      <div class="dashboard-header">
+        <h1>Admin Dashboard</h1>
+      </div>
+
+      <!-- Overview Section -->
+      <section id="overview" class="section active">
+        <h2>System Overview</h2>
+        <div class="stats-grid">
+          <div class="stat-card">
+            <h3>Total Users</h3>
+            <p id="totalUsers">0</p>
+          </div>
+          <div class="stat-card">
+            <h3>Students</h3>
+            <p id="studentCount">0</p>
+          </div>
+          <div class="stat-card">
+            <h3>Teachers</h3>
+            <p id="teacherCount">0</p>
+          </div>
+          <div class="stat-card">
+            <h3>Courses</h3>
+            <p id="courseCount">0</p>
+          </div>
+        </div>
+      </section>
+
+      <!-- Users Management Section -->
+      <section id="users" class="section">
+        <h2>Manage Users</h2>
+        <div id="usersList"></div>
+      </section>
+
+      <!-- Courses Management Section -->
+      <section id="courses" class="section">
+        <h2>Manage Courses</h2>
+        <div id="coursesList"></div>
+      </section>
+
+      <!-- Statistics Section -->
+      <section id="statistics" class="section">
+        <h2>System Statistics</h2>
+        <div id="statisticsContent"></div>
+      </section>
+    </main>
+  </div>
+
+  <script>
+    const API_URL = 'http://localhost:5000/api';
+    const token = localStorage.getItem('token');
+    const user = JSON.parse(localStorage.getItem('user'));
+
+    if (!token || user.role !== 'admin') {
+      location.href = '/pages/login.html';
+    }
+
+    function showSection(sectionId) {
+      document.querySelectorAll('.section').forEach((s) => s.classList.remove('active'));
+      document.getElementById(sectionId).classList.add('active');
+
+      if (sectionId === 'users') loadUsers();
+      if (sectionId === 'courses') loadCourses();
+      if (sectionId === 'statistics') loadStatistics();
+    }
+
+    async function loadStatistics() {
+      try {
+        const response = await fetch(`${API_URL}/admin/statistics`, {
+          headers: { 'Authorization': `Bearer ${token}` },
+        });
+        const data = await response.json();
+
+        if (data.success) {
+          const stats = data.statistics;
+          document.getElementById('totalUsers').textContent = stats.totalUsers;
+          document.getElementById('studentCount').textContent = stats.totalStudents;
+          document.getElementById('teacherCount').textContent = stats.totalTeachers;
+          document.getElementById('courseCount').textContent = stats.totalCourses;
+
+          const statisticsContent = document.getElementById('statisticsContent');
+          statisticsContent.innerHTML = `
+            <div class="stats-grid">
+              <div class="stat-card">
+                <h3>Total Users</h3>
+                <p>${stats.totalUsers}</p>
+              </div>
+              <div class="stat-card">
+                <h3>Total Students</h3>
+                <p>${stats.totalStudents}</p>
+              </div>
+              <div class="stat-card">
+                <h3>Total Teachers</h3>
+                <p>${stats.totalTeachers}</p>
+              </div>
+              <div class="stat-card">
+                <h3>Total Admins</h3>
+                <p>${stats.totalAdmins}</p>
+              </div>
+              <div class="stat-card">
+                <h3>Active Courses</h3>
+                <p>${stats.totalCourses}</p>
+              </div>
+            </div>
+          `;
+        }
+      } catch (error) {
+        console.error('Error loading statistics:', error);
+      }
+    }
+
+    async function loadUsers() {
+      try {
+        const response = await fetch(`${API_URL}/admin/users`, {
+          headers: { 'Authorization': `Bearer ${token}` },
+        });
+        const data = await response.json();
+
+        if (data.success) {
+          const usersList = document.getElementById('usersList');
+          usersList.innerHTML = `
+            <table class="users-table">
+              <thead>
+                <tr>
+                  <th>Name</th>
+                  <th>Email</th>
+                  <th>Role</th>
+                  <th>Status</th>
+                  <th>Actions</th>
+                </tr>
+              </thead>
+              <tbody>
+                ${data.users
+                  .map(
+                    (u) => `
+                  <tr>
+                    <td>${u.firstName} ${u.lastName}</td>
+                    <td>${u.email}</td>
+                    <td>${u.role}</td>
+                    <td>${u.isActive ? 'Active' : 'Inactive'}</td>
+                    <td>
+                      <button class="btn btn-sm" onclick="editUser('${u._id}')">Edit</button>
+                      <button class="btn btn-sm btn-danger" onclick="deleteUser('${u._id}')">Delete</button>
+                    </td>
+                  </tr>
+                `
+                  )
+                  .join('')}
+              </tbody>
+            </table>
+          `;
+        }
+      } catch (error) {
+        console.error('Error loading users:', error);
+      }
+    }
+
+    async function loadCourses() {
+      try {
+        const response = await fetch(`${API_URL}/courses`, {
+          headers: { 'Authorization': `Bearer ${token}` },
+        });
+        const data = await response.json();
+
+        if (data.success) {
+          const coursesList = document.getElementById('coursesList');
+          coursesList.innerHTML = `
+            <table class="courses-table">
+              <thead>
+                <tr>
+                  <th>Title</th>
+                  <th>Code</th>
+                  <th>Instructor</th>
+                  <th>Students</th>
+                  <th>Actions</th>
+                </tr>
+              </thead>
+              <tbody>
+                ${data.courses
+                  .map(
+                    (c) => `
+                  <tr>
+                    <td>${c.title}</td>
+                    <td>${c.code}</td>
+                    <td>${c.instructor.firstName} ${c.instructor.lastName}</td>
+                    <td>${c.enrolledStudents.length}/${c.maxStudents}</td>
+                    <td>
+                      <button class="btn btn-sm" onclick="editCourse('${c._id}')">Edit</button>
+                      <button class="btn btn-sm btn-danger" onclick="deleteCourse('${c._id}')">Delete</button>
+                    </td>
+                  </tr>
+                `
+                  )
+                  .join('')}
+              </tbody>
+            </table>
+          `;
+        }
+      } catch (error) {
+        console.error('Error loading courses:', error);
+      }
+    }
+
+    async function deleteUser(userId) {
+      if (!confirm('Are you sure?')) return;
+
+      try {
+        const response = await fetch(`${API_URL}/admin/users/${userId}`, {
+          method: 'DELETE',
+          headers: { 'Authorization': `Bearer ${token}` },
+        });
+
+        const data = await response.json();
+        if (data.success) {
+          alert('User deleted');
+          loadUsers();
+        }
+      } catch (error) {
+        alert('Error deleting user');
+      }
+    }
+
+    async function deleteCourse(courseId) {
+      if (!confirm('Are you sure?')) return;
+
+      try {
+        const response = await fetch(`${API_URL}/courses/${courseId}`, {
+          method: 'DELETE',
+          headers: { 'Authorization': `Bearer ${token}` },
+        });
+
+        const data = await response.json();
+        if (data.success) {
+          alert('Course deleted');
+          loadCourses();
+        }
+      } catch (error) {
+        alert('Error deleting course');
+      }
+    }
+
+    function editUser(userId) {
+      alert('Edit user feature - to be implemented');
+    }
+
+    function editCourse(courseId) {
+      alert('Edit course feature - to be implemented');
+    }
+
+    function logout() {
+      localStorage.removeItem('token');
+      localStorage.removeItem('user');
+      location.href = '/';
+    }
+
+    // Load initial data
+    loadStatistics();
+  </script>
+</body>
+</html>
